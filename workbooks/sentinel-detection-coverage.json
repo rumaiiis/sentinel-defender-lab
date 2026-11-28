@@ -1,0 +1,270 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Sentinel Detection Lab - Coverage and Alert Trends\n\nThis workbook provides visibility into detection coverage across MITRE ATT&CK tactics, alert volume trends, and rule health for the Sentinel Detection Lab."
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "time-range",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 604800000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                { "durationMs": 86400000 },
+                { "durationMs": 259200000 },
+                { "durationMs": 604800000 },
+                { "durationMs": 2592000000 }
+              ]
+            },
+            "label": "Time Range"
+          },
+          {
+            "id": "severity-filter",
+            "version": "KqlParameterItem/1.0",
+            "name": "Severity",
+            "type": 2,
+            "isRequired": false,
+            "multiSelect": true,
+            "quote": "'",
+            "delimiter": ",",
+            "query": "SecurityAlert\n| distinct AlertSeverity\n| order by AlertSeverity asc",
+            "value": [
+              "value::all"
+            ],
+            "label": "Severity"
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Alert Summary"
+      },
+      "name": "alert-summary-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| where '*' in ({Severity}) or AlertSeverity in ({Severity})\n| summarize\n    TotalAlerts = count(),\n    HighSeverity = countif(AlertSeverity == \"High\"),\n    MediumSeverity = countif(AlertSeverity == \"Medium\"),\n    LowSeverity = countif(AlertSeverity == \"Low\"),\n    Informational = countif(AlertSeverity == \"Informational\")",
+        "size": 4,
+        "title": "Alert Counts by Severity",
+        "queryType": 0,
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Column1",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "TotalAlerts",
+            "formatter": 12,
+            "formatOptions": {
+              "palette": "auto"
+            }
+          },
+          "showBorder": true
+        }
+      },
+      "name": "alert-count-tiles"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Alert Trend Over Time"
+      },
+      "name": "alert-trend-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| where '*' in ({Severity}) or AlertSeverity in ({Severity})\n| summarize AlertCount = count() by bin(TimeGenerated, 1h), AlertSeverity\n| order by TimeGenerated asc",
+        "size": 0,
+        "title": "Alerts Over Time by Severity",
+        "queryType": 0,
+        "visualization": "areachart",
+        "chartSettings": {
+          "seriesLabelSettings": [
+            { "seriesName": "High", "color": "redBright" },
+            { "seriesName": "Medium", "color": "orange" },
+            { "seriesName": "Low", "color": "yellow" },
+            { "seriesName": "Informational", "color": "blue" }
+          ]
+        }
+      },
+      "name": "alert-trend-chart"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## MITRE ATT&CK Tactic Coverage"
+      },
+      "name": "mitre-coverage-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| where '*' in ({Severity}) or AlertSeverity in ({Severity})\n| extend Tactics = todynamic(Tactics)\n| mv-expand Tactic = Tactics to typeof(string)\n| where isnotempty(Tactic)\n| summarize\n    AlertCount = count(),\n    DistinctRules = dcount(AlertName),\n    LatestAlert = max(TimeGenerated)\n    by Tactic\n| order by AlertCount desc",
+        "size": 0,
+        "title": "Alert Volume by MITRE ATT&CK Tactic",
+        "queryType": 0,
+        "visualization": "barchart",
+        "chartSettings": {
+          "xAxis": "Tactic",
+          "yAxis": [
+            "AlertCount"
+          ]
+        }
+      },
+      "name": "mitre-tactic-chart"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| where '*' in ({Severity}) or AlertSeverity in ({Severity})\n| extend Tactics = todynamic(Tactics)\n| extend Techniques = todynamic(Techniques)\n| mv-expand Tactic = Tactics to typeof(string)\n| mv-expand Technique = Techniques to typeof(string)\n| where isnotempty(Tactic) and isnotempty(Technique)\n| summarize\n    AlertCount = count(),\n    LatestAlert = max(TimeGenerated),\n    Severity = take_any(AlertSeverity)\n    by Tactic, Technique, AlertName\n| project Tactic, Technique, AlertName, AlertCount, Severity, LatestAlert\n| order by Tactic asc, Technique asc",
+        "size": 0,
+        "title": "Detection Coverage Matrix (Tactic / Technique / Rule)",
+        "queryType": 0,
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "AlertCount",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "blue"
+              }
+            },
+            {
+              "columnMatch": "Severity",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  { "operator": "==", "thresholdValue": "High", "representation": "redBright" },
+                  { "operator": "==", "thresholdValue": "Medium", "representation": "orange" },
+                  { "operator": "==", "thresholdValue": "Low", "representation": "yellow" },
+                  { "operator": "Default", "representation": "blue" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "name": "coverage-matrix-table"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Top Alerting Rules"
+      },
+      "name": "top-rules-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityAlert\n| where TimeGenerated {TimeRange}\n| where '*' in ({Severity}) or AlertSeverity in ({Severity})\n| summarize\n    AlertCount = count(),\n    LastTriggered = max(TimeGenerated),\n    Severity = take_any(AlertSeverity)\n    by AlertName\n| order by AlertCount desc\n| take 20\n| project AlertName, Severity, AlertCount, LastTriggered",
+        "size": 0,
+        "title": "Top 20 Rules by Alert Volume",
+        "queryType": 0,
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "AlertCount",
+              "formatter": 8,
+              "formatOptions": {
+                "palette": "blue"
+              }
+            },
+            {
+              "columnMatch": "Severity",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  { "operator": "==", "thresholdValue": "High", "representation": "redBright" },
+                  { "operator": "==", "thresholdValue": "Medium", "representation": "orange" },
+                  { "operator": "==", "thresholdValue": "Low", "representation": "yellow" },
+                  { "operator": "Default", "representation": "blue" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "name": "top-rules-table"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Incident Summary"
+      },
+      "name": "incident-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "SecurityIncident\n| where TimeGenerated {TimeRange}\n| summarize\n    TotalIncidents = count(),\n    OpenIncidents = countif(Status == \"New\" or Status == \"Active\"),\n    ClosedIncidents = countif(Status == \"Closed\"),\n    AvgClosureTimeHours = round(avg(iff(Status == \"Closed\", datetime_diff('hour', ClosedTime, CreatedTime), long(null))), 1)\n    by Severity\n| order by Severity asc",
+        "size": 0,
+        "title": "Incidents by Severity and Status",
+        "queryType": 0,
+        "visualization": "table"
+      },
+      "name": "incident-summary-table"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "## Data Ingestion Health"
+      },
+      "name": "ingestion-header"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union withsource=TableName\n    SecurityEvent,\n    SigninLogs,\n    AuditLogs,\n    Event\n| where TimeGenerated {TimeRange}\n| summarize\n    RecordCount = count(),\n    LastRecord = max(TimeGenerated),\n    DataSizeMB = round(estimate_data_size(*) / 1048576.0, 2)\n    by TableName\n| order by RecordCount desc",
+        "size": 0,
+        "title": "Log Table Ingestion Summary",
+        "queryType": 0,
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "RecordCount",
+              "formatter": 4,
+              "formatOptions": {
+                "palette": "blue"
+              }
+            }
+          ]
+        }
+      },
+      "name": "ingestion-health-table"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
