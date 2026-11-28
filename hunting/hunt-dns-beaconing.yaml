@@ -1,0 +1,75 @@
+id: be5f6a7b-8c9d-0e1f-2a3b-4c5d6e7f8a9b
+name: DNS Beaconing Detection
+description: |
+  Hypothesis: Command-and-control implants produce periodic DNS queries to
+  their infrastructure, creating a regular beaconing pattern. This query
+  analyses DNS query frequency per domain per endpoint over a 24-hour
+  window and identifies domains with suspiciously consistent query intervals,
+  high query counts, and low variance in timing.
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071.004  # Application Layer Protocol: DNS
+  - T1568.002  # Dynamic Resolution: Domain Generation Algorithms
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - Event
+query: |
+  // Requires Sysmon Event ID 22 (DNS Query) collected via WindowsEvent table
+  Event
+  | where TimeGenerated > ago(24h)
+  | where Source == "Microsoft-Windows-Sysmon" and EventID == 22
+  | extend QueryName = extract(@"QueryName:\s+(\S+)", 1, RenderedDescription)
+  | extend Image = extract(@"Image:\s+(\S+)", 1, RenderedDescription)
+  | where isnotempty(QueryName)
+  // Exclude common Microsoft and CDN domains
+  | where QueryName !endswith ".microsoft.com"
+      and QueryName !endswith ".windows.com"
+      and QueryName !endswith ".windowsupdate.com"
+      and QueryName !endswith ".office.com"
+      and QueryName !endswith ".office365.com"
+      and QueryName !endswith ".live.com"
+      and QueryName !endswith ".azure.com"
+      and QueryName !endswith ".googleapis.com"
+      and QueryName !endswith ".gstatic.com"
+      and QueryName !endswith ".cloudflare.com"
+      and QueryName !endswith ".akamai.net"
+      and QueryName !endswith ".akamaiedge.net"
+  | sort by Computer asc, QueryName asc, TimeGenerated asc
+  | extend PrevTime = prev(TimeGenerated, 1)
+  | extend PrevQuery = prev(QueryName, 1)
+  | extend PrevComputer = prev(Computer, 1)
+  | where Computer == PrevComputer and QueryName == PrevQuery
+  | extend IntervalSeconds = datetime_diff("second", TimeGenerated, PrevTime)
+  | where IntervalSeconds > 0 and IntervalSeconds < 3600
+  | summarize
+      QueryCount = count(),
+      AvgIntervalSec = avg(IntervalSeconds),
+      StdDevInterval = stdev(IntervalSeconds),
+      MinInterval = min(IntervalSeconds),
+      MaxInterval = max(IntervalSeconds),
+      DistinctProcesses = dcount(Image),
+      SampleProcess = take_any(Image)
+      by Computer, QueryName
+  | where QueryCount > 20
+  | extend Jitter = iff(AvgIntervalSec > 0, StdDevInterval / AvgIntervalSec, 0.0)
+  | where Jitter < 0.3  // Low jitter indicates regular beaconing
+  | project
+      Computer,
+      QueryName,
+      QueryCount,
+      AvgIntervalSec = round(AvgIntervalSec, 1),
+      Jitter = round(Jitter, 3),
+      MinInterval,
+      MaxInterval,
+      SampleProcess
+  | sort by QueryCount desc
+huntingNotes: |
+  - A Jitter value below 0.1 is highly suspicious (nearly perfect periodicity).
+  - Cross-reference flagged domains with threat intelligence feeds.
+  - Check for high entropy in domain names, which may indicate DGA activity.
+  - Legitimate software with update checks (AV, agents) can produce false
+    positives. Correlate the SampleProcess column with expected software.
+  - Consider pivoting to network connection logs (Sysmon Event ID 3) for the
+    same process to identify the resolved IP address.

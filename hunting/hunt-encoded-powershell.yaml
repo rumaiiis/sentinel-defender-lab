@@ -1,0 +1,44 @@
+id: 7a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+name: Encoded PowerShell Command Execution
+description: |
+  Hypothesis: Attackers use Base64-encoded PowerShell commands to bypass
+  command-line logging and evade pattern-based detections. This query
+  identifies PowerShell invocations that include encoding flags
+  (-EncodedCommand, -enc, -e) and optionally decodes the payload for
+  analyst review.
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1059.001  # Command and Scripting Interpreter: PowerShell
+  - T1027      # Obfuscated Files or Information
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+query: |
+  SecurityEvent
+  | where TimeGenerated > ago(7d)
+  | where EventID == 4688
+  | where Process has_any ("powershell.exe", "pwsh.exe")
+  | where CommandLine has_any ("-EncodedCommand", "-enc ", "-e ", "-ec ")
+  | extend EncodedPayload = extract(@"-[Ee](?:nc(?:odedcommand)?|c)?\s+([A-Za-z0-9+/=]+)", 1, CommandLine)
+  | where isnotempty(EncodedPayload)
+  | extend DecodedCommand = base64_decode_tostring(EncodedPayload)
+  | project
+      TimeGenerated,
+      Computer,
+      Account,
+      ParentProcessName,
+      Process,
+      CommandLine,
+      EncodedPayload,
+      DecodedCommand
+  | sort by TimeGenerated desc
+huntingNotes: |
+  - Review the decoded command for indicators of malicious intent (download
+    cradles, credential access, persistence mechanisms).
+  - Legitimate use of -EncodedCommand exists in some deployment tools (SCCM,
+    DSC). Correlate with the parent process and account context.
+  - High-confidence findings: decoded commands containing Invoke-Expression,
+    Net.WebClient, DownloadString, or Invoke-Mimikatz.

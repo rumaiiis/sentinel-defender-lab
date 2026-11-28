@@ -1,0 +1,72 @@
+id: 9c3d4e5f-6a7b-8c9d-0e1f-2a3b4c5d6e7f
+name: Anomalous Entra ID Sign-in Patterns (Impossible Travel)
+description: |
+  Hypothesis: Compromised Entra ID accounts show sign-in activity from
+  geographically distant locations within a time window that makes
+  physical travel impossible. This query pairs consecutive sign-ins per
+  user and flags those where the locations are in different countries and
+  the time gap is under two hours.
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1078.004  # Valid Accounts: Cloud Accounts
+  - T1110      # Brute Force
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+query: |
+  let time_window = 2h;
+  SigninLogs
+  | where TimeGenerated > ago(7d)
+  | where ResultType == 0
+  | where isnotempty(LocationDetails)
+  | extend
+      City = tostring(LocationDetails.city),
+      Country = tostring(LocationDetails.countryOrRegion),
+      Latitude = toreal(LocationDetails.geoCoordinates.latitude),
+      Longitude = toreal(LocationDetails.geoCoordinates.longitude)
+  | where isnotempty(Country)
+  | project
+      TimeGenerated,
+      UserPrincipalName,
+      IPAddress,
+      Country,
+      City,
+      Latitude,
+      Longitude,
+      AppDisplayName,
+      ClientAppUsed
+  | sort by UserPrincipalName asc, TimeGenerated asc
+  | extend
+      PrevTime = prev(TimeGenerated, 1),
+      PrevCountry = prev(Country, 1),
+      PrevCity = prev(City, 1),
+      PrevIP = prev(IPAddress, 1),
+      PrevUser = prev(UserPrincipalName, 1),
+      PrevLat = prev(Latitude, 1),
+      PrevLon = prev(Longitude, 1)
+  | where UserPrincipalName == PrevUser
+  | where Country != PrevCountry
+  | extend TimeDelta = TimeGenerated - PrevTime
+  | where TimeDelta < time_window
+  | extend TimeDeltaMinutes = toint(TimeDelta / 1m)
+  | project
+      UserPrincipalName,
+      FirstSignIn = PrevTime,
+      FirstLocation = strcat(PrevCity, ", ", PrevCountry),
+      FirstIP = PrevIP,
+      SecondSignIn = TimeGenerated,
+      SecondLocation = strcat(City, ", ", Country),
+      SecondIP = IPAddress,
+      TimeDeltaMinutes,
+      AppDisplayName
+  | sort by TimeDeltaMinutes asc
+huntingNotes: |
+  - VPN usage and cloud proxies (Zscaler, Cloudflare WARP) produce false
+    positives. Cross-reference flagged IPs against known VPN/proxy ranges.
+  - Focus on pairs where both sign-ins used different client applications
+    or one used a legacy authentication protocol.
+  - If Entra ID P2 is available, compare results against the built-in
+    Impossible Travel risk detection to find gaps.
+  - Prioritise accounts with privileged roles (Global Admin, Exchange Admin).

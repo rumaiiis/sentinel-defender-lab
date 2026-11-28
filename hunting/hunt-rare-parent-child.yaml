@@ -1,0 +1,60 @@
+id: 8b2c3d4e-5f6a-7b8c-9d0e-1f2a3b4c5d6e
+name: Rare Parent-Child Process Relationships
+description: |
+  Hypothesis: Compromised systems exhibit unusual parent-child process trees
+  that differ from normal operating patterns. For example, Word spawning
+  PowerShell, or Explorer spawning cmd.exe that then runs net.exe. This query
+  identifies process pairs that are statistically rare in the environment over
+  the past 14 days.
+tactics:
+  - Execution
+relevantTechniques:
+  - T1059      # Command and Scripting Interpreter
+  - T1204.002  # User Execution: Malicious File
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+query: |
+  let lookback = 14d;
+  let rare_threshold = 3;
+  SecurityEvent
+  | where TimeGenerated > ago(lookback)
+  | where EventID == 4688
+  | where isnotempty(ParentProcessName) and isnotempty(Process)
+  | extend ParentProcess = tostring(split(ParentProcessName, "\\")[-1])
+  | extend ChildProcess = tostring(split(NewProcessName, "\\")[-1])
+  | summarize
+      Count = count(),
+      DistinctHosts = dcount(Computer),
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      SampleCommandLines = make_set(CommandLine, 3),
+      SampleAccounts = make_set(Account, 5)
+      by ParentProcess, ChildProcess
+  | where Count <= rare_threshold
+  | where ParentProcess has_any (
+      "winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe",
+      "explorer.exe", "iexplore.exe", "msedge.exe", "chrome.exe"
+    )
+  | where ChildProcess has_any (
+      "powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe",
+      "cscript.exe", "mshta.exe", "certutil.exe", "bitsadmin.exe",
+      "regsvr32.exe", "rundll32.exe", "net.exe", "net1.exe"
+    )
+  | project
+      ParentProcess,
+      ChildProcess,
+      Count,
+      DistinctHosts,
+      FirstSeen,
+      LastSeen,
+      SampleCommandLines,
+      SampleAccounts
+  | sort by Count asc
+huntingNotes: |
+  - Start by reviewing pairs with Count = 1 (single occurrence in 14 days).
+  - Correlate the SampleCommandLines with known attack tools and techniques.
+  - Office applications spawning script interpreters are high-priority leads.
+  - Consider building a baseline allowlist of expected parent-child pairs
+    specific to your environment.

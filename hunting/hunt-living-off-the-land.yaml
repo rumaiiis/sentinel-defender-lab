@@ -1,0 +1,72 @@
+id: ad4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a
+name: Living-off-the-Land Binary (LOLBin) Usage
+description: |
+  Hypothesis: Attackers abuse built-in Windows binaries (LOLBins) to download
+  payloads, execute code, and move laterally without deploying custom tools.
+  This query identifies suspicious use of common LOLBins with command-line
+  arguments associated with attacker tradecraft rather than normal
+  administration.
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1218.010  # System Binary Proxy Execution: Regsvr32
+  - T1218.005  # System Binary Proxy Execution: Mshta
+  - T1218.011  # System Binary Proxy Execution: Rundll32
+  - T1105      # Ingress Tool Transfer
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+query: |
+  let lolbin_patterns = dynamic([
+    "certutil.exe -urlcache",
+    "certutil.exe -decode",
+    "certutil.exe -encode",
+    "certutil.exe /urlcache",
+    "certutil.exe /decode",
+    "bitsadmin.exe /transfer",
+    "bitsadmin.exe /addfile",
+    "mshta.exe http",
+    "mshta.exe vbscript:",
+    "mshta.exe javascript:",
+    "regsvr32.exe /s /n /u /i:http",
+    "regsvr32.exe /s /n /u /i://",
+    "rundll32.exe javascript:",
+    "rundll32.exe vbscript:",
+    "cmstp.exe /ni /s",
+    "wmic.exe process call create",
+    "wmic.exe /node:",
+    "msiexec.exe /q /i http",
+    "forfiles.exe /p /m /c",
+    "pcalua.exe -a"
+  ]);
+  SecurityEvent
+  | where TimeGenerated > ago(7d)
+  | where EventID == 4688
+  | where Process has_any (
+      "certutil.exe", "bitsadmin.exe", "mshta.exe", "regsvr32.exe",
+      "rundll32.exe", "cmstp.exe", "wmic.exe", "msiexec.exe",
+      "forfiles.exe", "pcalua.exe"
+    )
+  | extend CommandLineLower = tolower(CommandLine)
+  | where CommandLineLower has_any (lolbin_patterns)
+  | project
+      TimeGenerated,
+      Computer,
+      Account,
+      ParentProcessName,
+      Process,
+      CommandLine,
+      NewProcessId
+  | sort by TimeGenerated desc
+huntingNotes: |
+  - certutil with -urlcache is frequently used by attackers to download
+    payloads. Check the target URL and downloaded file path.
+  - regsvr32 /s /n /u /i:http is the "Squiblydoo" technique for
+    downloading and executing scriptlets.
+  - Cross-reference with network connection logs to identify the
+    destination of any download operations.
+  - Some LOLBin usage is legitimate in enterprise environments (e.g.,
+    SCCM using bitsadmin). Build an allowlist based on parent process
+    and account context.
