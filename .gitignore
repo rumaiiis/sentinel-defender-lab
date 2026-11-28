@@ -1,0 +1,56 @@
+# Terraform
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+.terraform/
+.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfvars
+!*.tfvars.example
+
+# Secrets and credentials
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.p12
+credentials.json
+service-account*.json
+secret*.json
+
+# Azure
+.azure/
+azuredeploy.parameters.local.json
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Logs
+*.log
+logs/
+
+# Local settings
+local.settings.json
+appsettings.Development.json
