@@ -236,4 +236,4 @@ Microsoft Sentinel, Microsoft Defender XDR, Microsoft Entra ID, Log Analytics, K
 
 ## Author
 
-**Rumais PP** -- Cyber Threat Detection Engineer -- [rumaiiis.github.io](https://rumaiiis.github.io) -- [LinkedIn](https://www.linkedin.com/in/rumais-pp)
+**Rumais PP** · Cyber Threat Detection Engineer · [rumaiiis.github.io](https://rumaiiis.github.io) · [LinkedIn](https://www.linkedin.com/in/rumais-pp)
