@@ -1,12 +1,12 @@
 # Microsoft Sentinel and Defender Detection Lab
 
-> **Status:** Complete
+> **Status:** Built, deployment testing in progress
 
 A reproducible Microsoft security operations lab, deployed as code, for building, testing and documenting detections in Microsoft Sentinel and Microsoft Defender XDR.
 
 ## Overview
 
-Most UK security operations teams run on the Microsoft security stack. This project builds a complete, self-contained lab that mirrors a real SOC environment: telemetry from endpoints and identity flows into Microsoft Sentinel, custom analytics rules detect attacker behaviour, and every detection is tested against simulated attacks and mapped to MITRE ATT&CK.
+Most UK security operations teams run on the Microsoft security stack. This project builds a self-contained lab that mirrors a real SOC environment: telemetry from endpoints and identity flows into Microsoft Sentinel, custom analytics rules detect attacker behaviour, and each detection includes a test card with simulated attack steps mapped to MITRE ATT&CK. Deployment testing is in progress.
 
 ## Architecture
 
@@ -71,7 +71,7 @@ graph TB
 
 - Deploy a Sentinel environment entirely as infrastructure-as-code, so it can be rebuilt from scratch in minutes
 - Write high-quality KQL detections with clear logic, tuning notes and test procedures
-- Validate every detection against controlled attack simulations
+- Provide test cards with attack simulation steps for each detection
 - Automate a response action with a Sentinel playbook
 - Document the lab so others can reproduce it
 
@@ -212,6 +212,19 @@ Install-AtomicRedTeam -getAtomics
 - [x] Coverage workbook
 - [x] Automation playbook
 - [x] Full setup and reproduction guide
+- [ ] Deploy lab environment and run detection tests
+
+## Cost and Cleanup
+
+**Log Analytics ingestion costs:** The free tier includes 5 GB/day for the first 31 days. After that, ingestion is billed at approximately $2.76/GB. Set a daily cap in your Log Analytics workspace (Settings > Usage and estimated costs > Daily cap) to avoid surprise bills.
+
+**Delete everything when done:**
+
+```bash
+az group delete --name <resource-group-name> --yes --no-wait
+```
+
+This removes the resource group and all resources inside it (workspace, Sentinel, data collection rules). The `--no-wait` flag returns immediately while deletion continues in the background.
 
 ## Data and Ethics
 
