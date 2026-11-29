@@ -1,5 +1,7 @@
 # Microsoft Sentinel and Defender Detection Lab
 
+[![CI](https://github.com/rumaiiis/sentinel-defender-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/rumaiiis/sentinel-defender-lab/actions/workflows/ci.yml)
+
 > **Status:** Built, deployment testing in progress
 
 A reproducible Microsoft security operations lab, deployed as code, for building, testing and documenting detections in Microsoft Sentinel and Microsoft Defender XDR.
