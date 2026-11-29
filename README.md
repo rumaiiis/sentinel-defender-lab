@@ -236,6 +236,12 @@ All telemetry is generated in an isolated personal lab. The repository contains 
 
 Microsoft Sentinel, Microsoft Defender XDR, Microsoft Entra ID, Log Analytics, KQL, Bicep, Logic Apps, Sysmon, Atomic Red Team
 
+## See Also
+
+- [sentinel-coverage-dashboard](https://github.com/rumaiiis/sentinel-coverage-dashboard) -- MITRE ATT&CK coverage mapping and gap analysis for Sentinel
+- [detection-as-code](https://github.com/rumaiiis/detection-as-code) -- CI/CD pipeline for Sigma rule validation and SIEM conversion
+- [ai-agent-detection-pack](https://github.com/rumaiiis/ai-agent-detection-pack) -- Sigma rules for detecting LLM-driven offensive agents
+
 ## Author
 
 **Rumais PP** · Cyber Threat Detection Engineer · [rumaiiis.github.io](https://rumaiiis.github.io) · [LinkedIn](https://www.linkedin.com/in/rumais-pp)
