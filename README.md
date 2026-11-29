@@ -132,7 +132,7 @@ See [infra/SETUP.md](infra/SETUP.md) for detailed setup instructions including f
 
 ## Analytics Rules
 
-15 scheduled analytics rules covering six MITRE ATT&CK tactics:
+15 scheduled analytics rules covering seven MITRE ATT&CK tactics:
 
 | # | Rule | Tactic | Technique | Severity | Data Source |
 |---|------|--------|-----------|----------|-------------|
