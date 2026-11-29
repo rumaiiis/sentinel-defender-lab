@@ -26,7 +26,7 @@ relevantTechniques:
 query: |
   OfficeActivity
   | where TimeGenerated > ago(1h)
-  | where OfficeWorkload == "Exchange"
+  | where Workload == "Exchange"
   | where Operation in ("New-InboxRule", "Set-InboxRule", "Enable-InboxRule")
   | mv-expand Parameters = parse_json(Parameters)
   | evaluate bag_unpack(pack("ParamName", tostring(Parameters.Name), "ParamValue", tostring(Parameters.Value)), columnsConflict="keep_source")
@@ -37,7 +37,7 @@ query: |
       DeleteMessage = take_any(iff(ParamName == "DeleteMessage", ParamValue, "")),
       MoveToFolder = take_any(iff(ParamName == "MoveToFolder", ParamValue, "")),
       RuleName = take_any(iff(ParamName == "Name", ParamValue, ""))
-      by TimeGenerated, UserId, Operation, ClientIP, OriginatingServer
+      by TimeGenerated, UserId, Operation, ClientIP
   | where isnotempty(ForwardTo)
       or isnotempty(RedirectTo)
       or DeleteMessage =~ "true"
