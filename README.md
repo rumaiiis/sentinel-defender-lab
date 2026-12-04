@@ -92,6 +92,44 @@ IEX (IWR 'https://raw.githubusercontent.com/redcanaryco/invoke-atomicredteam/mas
 Install-AtomicRedTeam -getAtomics
 ```
 
+## Sample output
+
+```text
+$ python scripts/lab_health_check.py
+[+] Checking lab structure...
+
+    infra/
+      [+] main.bicep                      valid Bicep template
+      [+] deploy.sh                       executable, params OK
+    analytics-rules/
+      [+] 15 rules found                  all valid YAML
+      [+] ATT&CK coverage                 7 tactics, 15 techniques
+      [+] Entity mappings                 14/15 rules have mappings
+    hunting/
+      [+] 5 hunting queries               all valid
+    workbooks/
+      [+] sentinel-detection-coverage     valid workbook JSON
+    playbooks/
+      [+] enrich-and-notify               valid ARM template
+    tests/
+      [+] 15 test cards                   1:1 match with rules
+
+[*] Lab health: PASS (1 warning: rule #15 missing entity mapping)
+
+$ python scripts/cost_estimator.py
+[+] Estimated monthly cost (5 GB/day ingestion):
+
+    Log Analytics Workspace     $0.00   (free tier, 31 days)
+    Sentinel                    $0.00   (free tier)
+    Windows VM (B2s)            $30.37
+    Sysmon + AMA agent          $0.00
+    Logic App (playbook)        ~$0.50  (est. 100 runs)
+    ─────────────────────────────────
+    Total                       ~$30.87/month
+
+[!] After free tier expires: +$2.76/GB/day = ~$427/month at 5 GB/day
+```
+
 ## Repo layout
 
 ```
