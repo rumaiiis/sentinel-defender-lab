@@ -20,7 +20,8 @@ import yaml
 
 
 def load_rules(rules_dir: Path) -> list[dict[str, Any]]:
-    rules = []
+    """Load and parse all YAML analytics rules from the given directory."""
+    rules: list[dict[str, Any]] = []
     for path in sorted(rules_dir.glob("*.yaml")):
         with open(path, encoding="utf-8") as fh:
             rule = yaml.safe_load(fh)
@@ -46,8 +47,9 @@ def _severity_color(sev: str) -> str:
     }.get(sev.lower(), "#666")
 
 
-def build_tactic_heatmap(rules: list[dict]) -> str:
-    ordered = [
+def build_tactic_heatmap(rules: list[dict[str, Any]]) -> str:
+    """Build an SVG heatmap showing rule counts per ATT&CK tactic."""
+    ordered: list[str] = [
         "InitialAccess", "Execution", "Persistence", "PrivilegeEscalation",
         "DefenseEvasion", "CredentialAccess", "Discovery", "LateralMovement",
         "Collection", "CommandAndControl", "Exfiltration", "Impact",
@@ -97,7 +99,8 @@ def build_tactic_heatmap(rules: list[dict]) -> str:
     return f'<svg width="{total_w}" height="{h}" xmlns="http://www.w3.org/2000/svg">\n' + "\n".join(cells) + "\n</svg>"
 
 
-def build_severity_donut(rules: list[dict]) -> str:
+def build_severity_donut(rules: list[dict[str, Any]]) -> str:
+    """Build an SVG donut chart showing rule counts per severity level."""
     sev_counts: dict[str, int] = {}
     for rule in rules:
         s = rule.get("severity", "unknown").lower()
@@ -145,7 +148,8 @@ def build_severity_donut(rules: list[dict]) -> str:
     return f'<svg width="180" height="{h}" xmlns="http://www.w3.org/2000/svg">\n' + "\n".join(segments) + f"\n{center_text}\n" + "\n".join(legend) + "\n</svg>"
 
 
-def generate_html(rules: list[dict]) -> str:
+def generate_html(rules: list[dict[str, Any]]) -> str:
+    """Generate a full HTML coverage report from loaded analytics rules."""
     heatmap = build_tactic_heatmap(rules)
     donut = build_severity_donut(rules)
 
@@ -219,9 +223,18 @@ th {{ color:#8b949e;font-size:0.8rem;text-transform:uppercase; }}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate detection coverage report")
-    parser.add_argument("--rules-dir", type=Path, default=Path("analytics-rules"))
-    parser.add_argument("-o", "--output-dir", type=Path, default=Path("dist"))
+    parser = argparse.ArgumentParser(
+        description="Generate detection coverage report from Sentinel analytics rules",
+        epilog="""examples:
+  python scripts/coverage_report.py                        Use default rules directory
+  python scripts/coverage_report.py --rules-dir ./rules    Custom rules path
+  python scripts/coverage_report.py -o ./report            Custom output directory""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--rules-dir", type=Path, default=Path("analytics-rules"),
+                        help="Directory containing YAML analytics rules (default: analytics-rules/)")
+    parser.add_argument("-o", "--output-dir", type=Path, default=Path("dist"),
+                        help="Output directory for HTML report (default: dist/)")
     args = parser.parse_args()
 
     rules = load_rules(args.rules_dir)
