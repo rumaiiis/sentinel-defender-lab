@@ -1,0 +1,45 @@
+$ python scripts/coverage_report.py
+
+Sentinel Defender Lab Coverage Report
+=====================================
+
+Analytics Rules: 12
+Hunting Queries: 8
+
+Tactic Coverage:
+  Initial Access        2 rules
+  Execution             3 rules
+  Persistence           2 rules
+  Privilege Escalation  1 rule
+  Defense Evasion       2 rules
+  Credential Access     3 rules
+  Discovery             1 rule
+  Lateral Movement      2 rules
+  Collection            1 rule
+  Exfiltration          1 rule
+
+Validation Results:
+  credential-access-brute-force-entra.yaml        PASS
+  execution-malicious-powershell.yaml              PASS
+  persistence-new-service-creation.yaml            PASS
+  initial-access-impossible-travel.yaml            PASS
+  defense-evasion-disable-audit-logs.yaml          PASS
+  lateral-movement-rdp-from-public.yaml            PASS
+  privilege-escalation-role-assignment.yaml         PASS
+  credential-access-password-spray.yaml            PASS
+  discovery-azuread-recon.yaml                     PASS
+  persistence-scheduled-task-creation.yaml         PASS
+  exfiltration-large-download.yaml                 PASS
+  execution-encoded-command.yaml                   PASS
+
+Hunting Queries:
+  hunt-anomalous-sign-in-locations.yaml            VALID
+  hunt-dormant-account-activity.yaml               VALID
+  hunt-service-principal-abuse.yaml                VALID
+  hunt-mfa-bypass-attempts.yaml                    VALID
+  hunt-lateral-movement-smb.yaml                   VALID
+  hunt-data-exfil-sharepoint.yaml                  VALID
+  hunt-privilege-escalation-pim.yaml               VALID
+  hunt-token-replay-detection.yaml                 VALID
+
+Summary: 12/12 rules passed, 8/8 queries valid
