@@ -165,3 +165,7 @@ All telemetry comes from an isolated personal lab. No real org data, customer in
 ## Author
 
 **Rumais PP** · Detection Engineer & Incident Responder · [rumaiiis.github.io](https://rumaiiis.github.io) · [LinkedIn](https://www.linkedin.com/in/rumais-pp)
+
+## License
+
+MIT
