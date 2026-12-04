@@ -44,6 +44,14 @@ cd sentinel-defender-lab/infra
 
 Needs Azure CLI 2.20+ with Bicep. Optional: M365 E5 dev tenant for Entra ID and Office connectors. Full walkthrough in [infra/SETUP.md](infra/SETUP.md).
 
+
+## Docker
+
+```bash
+docker build -t rumaiiis/sentinel-defender-lab .
+docker run --rm rumaiiis/sentinel-defender-lab
+```
+
 ## Analytics rules
 
 | # | Rule | Technique | Severity | Source |
