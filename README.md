@@ -3,6 +3,7 @@
 [![CI](https://github.com/rumaiiis/sentinel-defender-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/rumaiiis/sentinel-defender-lab/actions/workflows/ci.yml)
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+[![CodeQL](https://github.com/rumaiiis/sentinel-defender-lab/actions/workflows/codeql.yml/badge.svg)](https://github.com/rumaiiis/sentinel-defender-lab/actions/workflows/codeql.yml)
 
 A full Microsoft security operations lab you can spin up from scratch with one command. Sentinel workspace, data connectors, 15 analytics rules, hunting queries, a coverage workbook, and a response playbook, all deployed as Bicep.
 
